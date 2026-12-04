@@ -272,6 +272,8 @@ Known limits:
 
 ## License
 
-MIT. See [LICENSE](LICENSE). DogeJS is not affiliated with DogeOS, MyDoge or the Dogecoin Foundation.
+MIT. See [LICENSE](LICENSE). One exception: the rocket picture (`site-assets/images/world/mydoge-rocket.webp`) is
+MyDoge's artwork, included so the page looks like the live one; it belongs to MyDoge and is not covered by the MIT
+license. DogeJS is not affiliated with DogeOS, MyDoge or the Dogecoin Foundation.
 
 Questions and reports: hello@dogejs.com · https://x.com/_dogejs · security reports: see [SECURITY.md](SECURITY.md).
