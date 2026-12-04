@@ -1,0 +1,40 @@
+{
+  "name": "dogelaunch",
+  "version": "0.2.0",
+  "private": true,
+  "description": "DogeLaunch: launch a fun coin in one click and swap it for DOGE on DogeOS. One static page (TypeScript, viem) and two small Solidity contracts with tests.",
+  "homepage": "https://dogejs.com/os/",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "test:deep": "FOUNDRY_PROFILE=deep node scripts/test.mjs",
+    "gas": "node scripts/gas.mjs",
+    "chain": "node scripts/chain.mjs",
+    "setup": "sh scripts/setup.sh",
+    "app:build": "node scripts/app-build.mjs",
+    "app:test": "vitest run",
+    "app:typecheck": "tsc --noEmit -p app/tsconfig.json",
+    "app:e2e": "python3 e2e/run.py"
+  },
+  "dependencies": {
+    "viem": "^2.58.8",
+    "qrcode-generator": "^1.4.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DogeJS-Dev/dogelaunch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DogeJS-Dev/dogelaunch/issues"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

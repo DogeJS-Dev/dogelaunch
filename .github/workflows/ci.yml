@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Web app (type-check, unit tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --no-audit --no-fund
+      - run: npm run app:typecheck
+      - run: npm run app:test
+      - run: npm run app:build
+
+  contracts:
+    name: Contracts (Foundry tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Foundry v1.5.1 and solc 0.8.30 (checked downloads from GitHub releases)
+        run: sh scripts/setup.sh
+      - run: npm install --no-audit --no-fund
+      - run: npm test

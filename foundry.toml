@@ -1,0 +1,55 @@
+# Foundry settings. The compiler is a local binary (no download): the scripts pass its path in FOUNDRY_SOLC.
+# See scripts/setup.sh for how to get forge, anvil, cast and solc 0.8.30.
+[profile.default]
+src = "contracts"
+test = "test"
+script = "script"
+out = "out"
+cache_path = "cache"
+libs = []
+solc = "0.8.30"          # overridden by FOUNDRY_SOLC=<path to solc 0.8.30> from the scripts
+offline = true
+auto_detect_solc = false
+evm_version = "prague"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+bytecode_hash = "ipfs"
+cbor_metadata = true
+gas_reports = ["Park", "ParkToken"]
+fs_permissions = []
+
+[profile.default.fuzz]
+runs = 1000
+seed = "0x5eed"
+
+[profile.default.invariant]
+runs = 64
+depth = 100
+fail_on_revert = true
+
+# npm run test:deep (FOUNDRY_PROFILE=deep): many more fuzz runs and longer invariant sequences (takes a while).
+[profile.deep]
+src = "contracts"
+test = "test"
+script = "script"
+out = "out"
+cache_path = "cache"
+libs = []
+solc = "0.8.30"
+offline = true
+auto_detect_solc = false
+evm_version = "prague"
+optimizer = true
+optimizer_runs = 200
+
+[profile.deep.fuzz]
+runs = 20000
+
+[profile.deep.invariant]
+runs = 1000
+depth = 200
+fail_on_revert = true
+
+[lint]
+lint_on_build = false
