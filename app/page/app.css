@@ -953,3 +953,17 @@ body[data-view="coins"] .dl-tabbar button[aria-pressed="true"]{color:var(--mut);
   .dl-foot{padding:26px 18px 72px}
 }
 @media (min-width:861px){body.dl{background-attachment:fixed}}
+
+/* PIN boxes: six clear boxes, one digit each */
+.dl-pinrow{display:flex;gap:8px}
+.dl-pinrow[hidden],.dl-pinlong[hidden]{display:none}
+.dl-pinbox{flex:1 1 0;min-width:0;max-width:60px;height:58px;padding:0;border:0;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--ln);color:#fff;text-align:center;font:800 26px var(--mono);letter-spacing:0;caret-color:var(--yel)}
+.dl-pinbox:focus{outline:none;box-shadow:inset 0 0 0 2.5px var(--yel);background:#1B2352}
+.dl-pinbox.is-full{box-shadow:inset 0 0 0 2px #5A67A8}
+.dl-pinbox.is-full:focus{box-shadow:inset 0 0 0 2.5px var(--yel)}
+.dl-pinin.is-shown{-webkit-text-security:none;text-security:none;letter-spacing:.12em}
+.dl-pinbox.is-shown{letter-spacing:0}
+.dl-pintools{display:flex;justify-content:space-between;gap:12px;margin-top:2px}
+.dl-pintools .dl-link{align-self:auto;font-size:13px}
+.dl-ok{margin:0;padding:10px 12px;border-radius:10px;background:rgba(80,200,120,.14);color:#9BE8B4;font-weight:700}
+.dl-pinwrap{display:flex;flex-direction:column;gap:6px}

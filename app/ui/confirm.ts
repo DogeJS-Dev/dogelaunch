@@ -5,7 +5,7 @@
 import { formatAmount } from '../money';
 import { plainError } from '../park';
 import { feeData, l1DataFee } from '../tx';
-import { checkPin } from '../vault';
+import { pinInput } from './pinpad';
 import { el, sheet, type Sheet } from './dom';
 import type { State } from './state';
 
@@ -39,7 +39,8 @@ export function confirmSheet(state: State, spec: ConfirmSpec): Promise<{ gas: bi
   const go = el('button', { type: 'button', class: 'dl-go' }, spec.action) as HTMLButtonElement;
   const cancel = el('button', { type: 'button', class: 'dl-ghost' }, 'Cancel');
   const needPin = w.mode === 'builtin' && !w.unlocked;
-  const pin = el('input', { type: 'text', id: 'dl-cf-pin', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other', inputmode: 'text', class: 'dl-in dl-pinin', 'aria-describedby': 'dl-cf-pinh' }) as HTMLInputElement;
+  const pin = pinInput({ id: 'dl-cf-pin', label: 'Type your 6-digit PIN to unlock your wallet' });
+  const unlocked = el('p', { class: 'dl-ok', role: 'status' }, 'Wallet unlocked');
   const rows = el(
     'dl',
     { class: 'dl-cf' },
@@ -53,7 +54,7 @@ export function confirmSheet(state: State, spec: ConfirmSpec): Promise<{ gas: bi
     rows,
     spec.note ? el('p', { class: 'dl-note' }, spec.note) : '',
     needPin
-      ? el('div', { class: 'dl-field' }, el('label', { for: 'dl-cf-pin' }, 'PIN to unlock your wallet'), pin, el('small', { id: 'dl-cf-pinh', class: 'dl-hint' }, 'Your wallet stays unlocked for 15 minutes of activity.'))
+      ? el('div', { class: 'dl-pinwrap' }, pin.box, el('small', { id: 'dl-cf-pinh', class: 'dl-hint' }, 'Your wallet stays unlocked for 15 minutes of activity.'))
       : '',
     err,
     el('div', { class: 'dl-row2' }, cancel, go),
@@ -75,6 +76,33 @@ export function confirmSheet(state: State, spec: ConfirmSpec): Promise<{ gas: bi
     }
   })();
 
+  /** Unlocks with what is in the PIN boxes; on success swaps the boxes for a tick. */
+  let unlocking = false;
+  const tryUnlock = async (): Promise<boolean> => {
+    if (w.unlocked) return true;
+    if (unlocking) return false;
+    if (!pin.value) {
+      err.textContent = 'Type your PIN in the boxes first';
+      pin.focus();
+      return false;
+    }
+    unlocking = true;
+    err.textContent = '';
+    try {
+      await w.unlock(pin.value);
+      pin.value = '';
+      s.body.querySelector('.dl-pinwrap')?.replaceWith(unlocked);
+      return true;
+    } catch (e) {
+      pin.value = '';
+      err.textContent = (e as Error).message + (pin.other ? '' : '. Check the digits, or tap "Show" to see them');
+      pin.focus();
+      return false;
+    } finally {
+      unlocking = false;
+    }
+  };
+
   return new Promise((resolve) => {
     let done = false;
     const finish = (v: { gas: bigint } | null) => {
@@ -95,28 +123,12 @@ export function confirmSheet(state: State, spec: ConfirmSpec): Promise<{ gas: bi
     go.addEventListener('click', async () => {
       if (!feeOk || gas === null) return;
       if (needPin && !w.unlocked) {
-        const p = pin.value;
-        if (!checkPin(p).ok && p.length < 6) {
-          err.textContent = 'Enter your PIN';
-          pin.focus();
-          return;
-        }
-        go.disabled = true;
-        go.textContent = 'Unlocking…';
-        try {
-          await w.unlock(p);
-        } catch (e) {
-          err.textContent = (e as Error).message;
-          go.disabled = false;
-          go.textContent = spec.action;
-          pin.select();
-          return;
-        } finally {
-          pin.value = '';
-        }
+        if (!(await tryUnlock())) return;
       }
       finish({ gas });
     });
+    pin.onEnter(() => void tryUnlock().then((ok) => ok && !go.disabled && go.focus()));
+    pin.onComplete(() => void tryUnlock().then((ok) => ok && !go.disabled && go.focus()));
     s.open();
     (needPin ? pin : go.disabled ? cancel : go).focus();
   });

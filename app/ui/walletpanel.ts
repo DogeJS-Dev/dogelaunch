@@ -7,6 +7,7 @@ import { shortAddr } from '../text';
 import { checkPhrase, checkPin } from '../vault';
 import { doSend } from './actions';
 import { coinPic } from './coinpic';
+import { pinInput } from './pinpad';
 import { copyFlash, dogeBadge, el, icon, setSvg, sheet, type Sheet } from './dom';
 import type { Coin, State } from './state';
 
@@ -22,10 +23,6 @@ export function makeWalletPanel(state: State): WalletPanel {
   let view: View = 'auto';
   let sendPreset: Coin | null = null;
 
-  const pinField = (id: string, label: string, auto: 'new-password' | 'current-password', hintId?: string) => {
-    const input = el('input', { id, type: 'text', class: 'dl-in dl-pinin', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other', 'data-auto': auto, 'aria-describedby': hintId ?? null, spellcheck: 'false' }) as HTMLInputElement;
-    return { input, box: el('div', { class: 'dl-field' }, el('label', { for: id }, label), input) };
-  };
   const btn = (label: string, cls = 'dl-btn', onclick?: () => void) => {
     const b = el('button', { type: 'button', class: cls }, label) as HTMLButtonElement;
     if (onclick) b.addEventListener('click', onclick);
@@ -104,34 +101,41 @@ export function makeWalletPanel(state: State): WalletPanel {
 
   function pinPair(b: HTMLElement, prefix: string): { get(): string | null; clear(): void } {
     const hint = el('small', { class: 'dl-hint dl-strength', id: prefix + '-h', 'aria-live': 'polite' });
-    const p1 = pinField(prefix + '-1', 'Choose a PIN (6+ digits) or a passphrase', 'new-password', prefix + '-h');
-    const p2 = pinField(prefix + '-2', 'Type it again', 'new-password');
+    const first = 'Pick 6 digits you will remember. They unlock your wallet here.';
+    const p1 = pinInput({ id: prefix + '-1', label: 'Choose a 6-digit PIN', hintId: prefix + '-h', otherText: 'Use a longer PIN or a passphrase instead' });
+    const p2 = pinInput({ id: prefix + '-2', label: 'Type it again', other: false });
+    p1.onMode(() => {
+      p2.other = p1.other;
+      hint.textContent = p1.other ? 'A passphrase needs 8 or more characters, or use 6+ digits' : first;
+    });
     const meter = el('span', { class: 'dl-meter', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'));
-    p1.input.addEventListener('input', () => {
-      const c = checkPin(p1.input.value);
-      hint.textContent = p1.input.value ? c.hint : 'At least 6 digits, or a passphrase of 8 or more characters';
+    p1.onChange(() => {
+      const c = checkPin(p1.value);
+      hint.textContent = p1.value ? (p1.other || p1.complete ? c.hint : 'Digit ' + (p1.value.length + 1) + ' of 6') : first;
       meter.dataset['level'] = String(c.level);
     });
+    p1.onComplete(() => p2.focus());
     p1.box.append(meter, hint);
-    hint.textContent = 'At least 6 digits, or a passphrase of 8 or more characters';
+    hint.textContent = first;
     b.append(p1.box, p2.box);
     return {
       get() {
-        const c = checkPin(p1.input.value);
+        const c = checkPin(p1.value);
         if (!c.ok) {
           hint.textContent = c.hint;
-          p1.input.focus();
+          p1.focus();
           return null;
         }
-        if (p1.input.value !== p2.input.value) {
+        if (p1.value !== p2.value) {
           hint.textContent = 'The two do not match';
-          p2.input.focus();
+          p2.focus();
           return null;
         }
-        return p1.input.value;
+        return p1.value;
       },
       clear() {
-        p1.input.value = p2.input.value = '';
+        p1.value = '';
+        p2.value = '';
       },
     };
   }
@@ -198,28 +202,34 @@ export function makeWalletPanel(state: State): WalletPanel {
 
   function lockedView(b: HTMLElement): void {
     s!.title.textContent = 'Unlock your wallet';
-    const p = pinField('dl-ul-pin', 'PIN', 'current-password');
+    const p = pinInput({ id: 'dl-ul-pin', label: 'Type your 6-digit PIN' });
     const err = el('p', { class: 'dl-err', role: 'alert' });
     const un = btn('Unlock', 'dl-btn dl-btn--yel dl-wide');
     const tryIt = async () => {
+      if (un.disabled) return;
+      if (!p.value) {
+        err.textContent = 'Type your PIN in the boxes first';
+        p.focus();
+        return;
+      }
+      err.textContent = '';
       un.disabled = true;
       un.textContent = 'Unlocking…';
       try {
-        await w.unlock(p.input.value);
-        p.input.value = '';
+        await w.unlock(p.value);
+        p.value = '';
         go('auto');
       } catch (e) {
-        p.input.value = '';
-        err.textContent = (e as Error).message;
+        p.value = '';
+        err.textContent = (e as Error).message + (p.other ? '' : '. Check the digits, or tap "Show" to see them');
         un.disabled = false;
         un.textContent = 'Unlock';
-        p.input.focus();
+        p.focus();
       }
     };
     un.addEventListener('click', () => void tryIt());
-    p.input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') void tryIt();
-    });
+    p.onEnter(() => void tryIt());
+    p.onComplete(() => void tryIt());
     b.append(
       el('p', { class: 'dl-addrbig dl-mono' }, shortAddr(w.address ?? '')),
       p.box,
@@ -227,7 +237,7 @@ export function makeWalletPanel(state: State): WalletPanel {
       un,
       el('div', { class: 'dl-wfoot' }, btn('Use my own wallet instead', 'dl-link', () => go('start')), btn('Remove this wallet from this browser', 'dl-link dl-link--danger', () => go('remove'))),
     );
-    setTimeout(() => p.input.focus(), 0);
+    setTimeout(() => p.focus(), 0);
   }
 
   // ---------------------------------------------------------------- main
@@ -372,7 +382,7 @@ export function makeWalletPanel(state: State): WalletPanel {
 
   function backupView(b: HTMLElement): void {
     s!.title.textContent = 'Back up your wallet';
-    const p = pinField('dl-bk-pin', 'Enter your PIN to show the 12 words', 'current-password');
+    const p = pinInput({ id: 'dl-bk-pin', label: 'Type your PIN to show the 12 words' });
     const err = el('p', { class: 'dl-err', role: 'alert' });
     const show = btn('Show my 12 words', 'dl-btn dl-btn--yel dl-wide');
     b.append(
@@ -383,11 +393,12 @@ export function makeWalletPanel(state: State): WalletPanel {
       err,
       show,
     );
+    p.onEnter(() => show.click());
     show.addEventListener('click', async () => {
       show.disabled = true;
       try {
-        const phrase = await w.revealPhrase(p.input.value);
-        p.input.value = '';
+        const phrase = await w.revealPhrase(p.value);
+        p.value = '';
         const words = phrase.split(' ');
         const grid = el('ol', { class: 'dl-words dl-secret', 'data-secret': '1' }, ...words.map((wd) => el('li', {}, el('span', { class: 'dl-mono' }, wd))));
         const done = btn('I wrote them down', 'dl-btn dl-btn--yel dl-wide');
@@ -399,7 +410,7 @@ export function makeWalletPanel(state: State): WalletPanel {
         b.replaceChildren(back(), el('p', { class: 'dl-lead' }, 'Your recovery phrase. Write the words down in this order.'), grid, done);
         done.focus();
       } catch (e) {
-        p.input.value = '';
+        p.value = '';
         err.textContent = (e as Error).message;
         show.disabled = false;
       }

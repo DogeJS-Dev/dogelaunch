@@ -1,6 +1,6 @@
 {
   "name": "dogelaunch",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "DogeLaunch: launch a fun coin in one click and swap it for DOGE on DogeOS. One static page (TypeScript, viem) and two small Solidity contracts with tests.",
   "homepage": "https://dogejs.com/os/",

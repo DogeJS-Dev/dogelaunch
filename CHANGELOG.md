@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Unlock, swap, create, restore and back up now use six clear PIN boxes (type, paste or backspace; a Show button; a link for longer PINs and passphrases). Unlocking in the swap box no longer waits for the fee estimate.
+
 ## 0.2.0 (2026-12-04)
 
 - The app: a Coins page (every coin in one table with a small chart), plain chart readings with marks on the chart

@@ -29,6 +29,19 @@ SHOTS = Path(sys.argv[sys.argv.index('--shots') + 1]) if '--shots' in sys.argv e
 SHOTS.mkdir(parents=True, exist_ok=True)
 E18 = 10 ** 18
 PIN = '493817'
+
+
+def type_pin(page, pid, value, other_toggle=True):
+    """Types a PIN into the six boxes (or, for a passphrase, the longer field)."""
+    if value.isdigit() and len(value) == 6:
+        page.click(f'#{pid}-1')
+        page.keyboard.type(value)
+    else:
+        if page.locator(f'#{pid}').is_hidden():
+            field = page.locator(f'#{pid}-1').locator('xpath=ancestor::div[contains(@class,"dl-pinfield")]')
+            field.locator('.dl-pinother').click()
+        page.fill(f'#{pid}', value)
+
 passed = []
 
 
@@ -263,8 +276,8 @@ def main():
         # ---- create a built-in wallet
         page.click('#dl-pill')
         page.get_by_role('button', name='Create a wallet here').click()
-        page.fill('#dl-cr-1', PIN)
-        page.fill('#dl-cr-2', PIN)
+        type_pin(page, 'dl-cr-1', PIN)
+        type_pin(page, 'dl-cr-2', PIN)
         page.get_by_role('button', name='Create wallet').click()
         expect(page.locator('#dl-wallet')).to_contain_text('Your coins', timeout=20000)
         vault = json.loads(page.evaluate("localStorage.getItem('dogelaunch.wallet.v1')"))
@@ -432,7 +445,7 @@ def main():
         close_sheets(page)
         page.click('#dl-pill')
         page.get_by_role('button', name='Back up', exact=True).click()
-        page.fill('#dl-bk-pin', PIN)
+        type_pin(page, 'dl-bk-pin', PIN)
         page.get_by_role('button', name='Show my 12 words').click()
         expect(page.locator('.dl-words li')).to_have_count(12, timeout=20000)
         words = page.locator('.dl-words li span').all_inner_texts()
@@ -446,11 +459,15 @@ def main():
         page.get_by_role('button', name='Lock', exact=True).click()
         expect(page.locator('#dl-wallet')).to_contain_text('Unlock your wallet')
         expect(page.locator('#dl-pill')).to_have_class(re.compile('is-locked'))
-        page.fill('#dl-ul-pin', '000001')
-        page.get_by_role('button', name='Unlock', exact=True).click()
+        page.click('#dl-ul-pin-1')
+        page.keyboard.type('4938')
+        page.screenshot(path=str(SHOTS / 'dl-unlock.png'))
+        for _ in range(4):
+            page.keyboard.press('Backspace')
+        expect(page.locator('#dl-ul-pin-1')).to_have_value('')
+        type_pin(page, 'dl-ul-pin', '000001')
         expect(page.locator('#dl-wallet .dl-err')).to_contain_text('Wrong PIN')
-        page.fill('#dl-ul-pin', PIN)
-        page.get_by_role('button', name='Unlock', exact=True).click()
+        type_pin(page, 'dl-ul-pin', PIN)
         expect(page.locator('#dl-wallet')).to_contain_text('Your coins', timeout=20000)
         close_sheets(page)
         # locked wallet + swap: the confirm sheet asks for the PIN
@@ -461,7 +478,9 @@ def main():
         page.reload()
         page.fill('#dl-pay', '1')
         swap_button(page, 'Swap 1 DOGE for about').click()
-        page.fill('#dl-cf-pin', PIN)
+        page.screenshot(path=str(SHOTS / 'dl-confirm-locked.png'))
+        type_pin(page, 'dl-cf-pin', PIN)
+        expect(page.locator('.dl-ok')).to_contain_text('Wallet unlocked')
         before_wow = tok(WOW, addr)
         confirm(page)
         wait_ok_toast(page, 'Swap 1 DOGE')
@@ -475,12 +494,12 @@ def main():
         p2.click('#dl-pill')
         p2.get_by_role('button', name='Restore from recovery phrase').click()
         p2.fill('#dl-rs-ph', ' '.join(words[:11] + ['abandon' if words[11] != 'abandon' else 'ability']))
-        p2.fill('#dl-rs-1', '7391-much-wow')
+        type_pin(p2, 'dl-rs-1', '7391-much-wow')
         p2.fill('#dl-rs-2', '7391-much-wow')
         p2.get_by_role('button', name='Restore wallet').click()
         expect(p2.locator('#dl-rs-ph-h')).to_contain_text('do not form a valid', timeout=5000)
         p2.fill('#dl-rs-ph', ' '.join(words))
-        p2.fill('#dl-rs-1', '7391-much-wow')
+        type_pin(p2, 'dl-rs-1', '7391-much-wow')
         p2.fill('#dl-rs-2', '7391-much-wow')
         p2.get_by_role('button', name='Restore wallet').click()
         expect(p2.locator('#dl-wallet')).to_contain_text('Your coins', timeout=20000)
